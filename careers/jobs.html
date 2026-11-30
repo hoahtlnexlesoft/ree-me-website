@@ -558,7 +558,9 @@
     en: { field:"english", all:"Tất cả yêu cầu", many:"yêu cầu", tags:FIELD_TAGS.english },
     unit: { field:"unit", all:"Tất cả bộ phận, dự án", many:"bộ phận, dự án", tags:[] }
   };
-  Object.values(TAGS).forEach(g => { const have = uniq(JOBS.map(j => j[g.field]).filter(Boolean)).sort((a,b) => g.field !== "unit" ? 0 : (/^Phòng/.test(b) - /^Phòng/.test(a)) || a.localeCompare(b,"vi")); g.tags = g.tags.filter(t => have.includes(t.k)).concat(have.filter(v => !g.tags.some(t => t.k === v)).map(v => g.field === "unit" ? (/^Phòng/.test(v) ? { k:v, c:"#E3EAF8", t:"#1E3A80" } : { k:v, c:"#F3E8D6", t:"#6B4A1F" }) : { k:v, c:"#E5E7EB", t:"#111" })); });
+  /* bộ phận / dự án hiển thị trong bộ lọc kể cả khi chưa có vị trí đang tuyển */
+  const EXTRA_UNITS = ["Phòng kinh doanh dự án", "Trung tâm năng lượng - KĐT HH Bãi Đất Đỏ"];
+  Object.values(TAGS).forEach(g => { const have = uniq(JOBS.map(j => j[g.field]).concat(g.field === "unit" ? EXTRA_UNITS : []).filter(Boolean)).sort((a,b) => g.field !== "unit" ? 0 : (/^Phòng/.test(b) - /^Phòng/.test(a)) || a.localeCompare(b,"vi")); g.tags = g.tags.filter(t => have.includes(t.k)).concat(have.filter(v => !g.tags.some(t => t.k === v)).map(v => g.field === "unit" ? (/^Phòng/.test(v) ? { k:v, c:"#E3EAF8", t:"#1E3A80" } : { k:v, c:"#F3E8D6", t:"#6B4A1F" }) : { k:v, c:"#E5E7EB", t:"#111" })); });
   const msAllRow = (keys, sel) => `<label class="ms-opt ms-all"><input type="checkbox" value="__all__" ${keys.length && keys.every(k => sel.includes(k)) ? "checked" : ""}><span class="ms-all-t">Chọn tất cả</span></label>`;
   const msAllSync = (list, keys, sel) => { const a = list.querySelector('input[value="__all__"]'); if(!a) return; const n = keys.filter(k => sel.includes(k)).length; a.checked = n > 0 && n === keys.length; a.indeterminate = n > 0 && n < keys.length; };
   const closeAllMs = () => document.querySelectorAll(".ms-pop").forEach(p => { p.hidden = true; p.parentNode.querySelector(".ms-btn").setAttribute("aria-expanded", false); });

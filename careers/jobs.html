@@ -248,6 +248,8 @@
 #unitPop .ms-opt{align-items:flex-start}
 #unitPop .ms-opt input{flex:none;margin-top:3px}
 #unitPop .ms-pill{white-space:normal;line-height:1.35;min-width:0}
+#unitPop .ms-list{max-height:min(336px,48vh)!important;overflow-y:auto!important;overscroll-behavior:contain;padding-right:4px}
+#unitPop .ms-list .ms-all{position:sticky;top:0;z-index:1;background:#fff}
 @media (max-width:760px){#unitPop{left:0;right:auto;width:100%}}
   .ms-none{margin:8px 6px;font-size:13px;color:#7B829A}
   .jgroups{display:flex;flex-direction:column;gap:40px}
@@ -524,6 +526,7 @@
 <script src="../assets/ree-i18n.js?v=3" defer></script>
 <script src="assets/jobs-data.js"></script>
 <script src="../assets/ree-skel.js?v=1"></script>
+<script src="../assets/ree-scrollbar.js?v=1"></script>
 <script src="assets/site.js?v=20261113a"></script>
 <script>
 (function(){

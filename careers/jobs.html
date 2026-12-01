@@ -564,6 +564,9 @@
   /* bộ phận / dự án hiển thị trong bộ lọc kể cả khi chưa có vị trí đang tuyển */
   const EXTRA_UNITS = ["Phòng kinh doanh dự án", "Trung tâm năng lượng - KĐT HH Bãi Đất Đỏ"];
   Object.values(TAGS).forEach(g => { const have = uniq(JOBS.map(j => j[g.field]).concat(g.field === "unit" ? EXTRA_UNITS : []).filter(Boolean)).sort((a,b) => g.field !== "unit" ? 0 : (/^Phòng/.test(b) - /^Phòng/.test(a)) || a.localeCompare(b,"vi")); g.tags = g.tags.filter(t => have.includes(t.k)).concat(have.filter(v => !g.tags.some(t => t.k === v)).map(v => g.field === "unit" ? (/^Phòng/.test(v) ? { k:v, c:"#E3EAF8", t:"#1E3A80" } : { k:v, c:"#F3E8D6", t:"#6B4A1F" }) : { k:v, c:"#E5E7EB", t:"#111" })); });
+  /* "Chọn tất cả" = same as no filter: show "Tất cả…", and never list every name in the result line */
+  const isAllSel = (v, keys) => !!v.length && keys.length > 0 && keys.every(k => v.includes(k));
+  const sumSel = (v, keys, word) => (!v.length || isAllSel(v, keys)) ? "" : v.length <= 2 ? v.join(", ") : v.length + " " + word;
   const msAllRow = (keys, sel) => `<label class="ms-opt ms-all"><input type="checkbox" value="__all__" ${keys.length && keys.every(k => sel.includes(k)) ? "checked" : ""}><span class="ms-all-t">Chọn tất cả</span></label>`;
   const msAllSync = (list, keys, sel) => { const a = list.querySelector('input[value="__all__"]'); if(!a) return; const n = keys.filter(k => sel.includes(k)).length; a.checked = n > 0 && n === keys.length; a.indeterminate = n > 0 && n < keys.length; };
   const closeAllMs = () => document.querySelectorAll(".ms-pop").forEach(p => { p.hidden = true; p.parentNode.querySelector(".ms-btn").setAttribute("aria-expanded", false); });
@@ -572,7 +575,7 @@
     const vis = () => { const q = norm($("#"+id+"Q").value.trim()); return g.tags.filter(o => !q || norm(o.k).includes(q)); };
     const draw = () => { const L = vis();
       $("#"+id+"List").innerHTML = L.length ? msAllRow(L.map(o => o.k), st[id]) + L.map(o => `<label class="ms-opt"><input type="checkbox" value="${o.k}" ${st[id].includes(o.k)?"checked":""}><span class="ms-pill" style="background:${o.c};color:${o.t}">${o.k}</span></label>`).join("") : '<p class="ms-none">Không tìm thấy</p>'; msAllSync($("#"+id+"List"), L.map(o => o.k), st[id]); };
-    g.setVal = () => { const v = st[id]; $("#"+id+"Val").textContent = !v.length ? g.all : v.length <= 2 ? v.join(", ") : v.length + " " + g.many; $("#"+id+"Ms").classList.toggle("set", v.length > 0); };
+    g.setVal = () => { const v = st[id], all = isAllSel(v, g.tags.map(t => t.k)); $("#"+id+"Val").textContent = (!v.length || all) ? g.all : v.length <= 2 ? v.join(", ") : v.length + " " + g.many; $("#"+id+"Ms").classList.toggle("set", v.length > 0 && !all); };
     $("#"+id+"Btn").addEventListener("click", e => { e.stopPropagation(); const was = $("#"+id+"Pop").hidden; closeAllMs(); if(was){ $("#"+id+"Pop").hidden = false; $("#"+id+"Btn").setAttribute("aria-expanded", true); $("#"+id+"Q").value = ""; draw(); setTimeout(() => $("#"+id+"Q").focus(), 0); } });
     $("#"+id+"Pop").addEventListener("click", e => e.stopPropagation());
     $("#"+id+"Q").addEventListener("input", draw);
@@ -586,7 +589,7 @@
   const locVis = () => { const q = norm($("#locQ").value.trim()); return LOCOPTS.filter(o => !q || norm(o.k).includes(q)); };
   const drawLocList = () => { const L = locVis();
     $("#locList").innerHTML = L.length ? msAllRow(L.map(o => o.k), st.locs) + L.map(o => `<label class="ms-opt"><input type="checkbox" value="${o.k}" ${st.locs.includes(o.k)?"checked":""}><span class="ms-pill" style="background:${o.c};color:${o.t}">${o.k}</span></label>`).join("") : '<p class="ms-none">Không tìm thấy</p>'; msAllSync($("#locList"), L.map(o => o.k), st.locs); };
-  const setLocVal = () => { $("#locVal").textContent = !st.locs.length ? "Tất cả địa điểm" : st.locs.length <= 2 ? st.locs.join(", ") : st.locs.length + " địa điểm"; $("#locMs").classList.toggle("set", st.locs.length > 0); };
+  const setLocVal = () => { const all = isAllSel(st.locs, LOCOPTS.map(o => o.k)); $("#locVal").textContent = (!st.locs.length || all) ? "Tất cả địa điểm" : st.locs.length <= 2 ? st.locs.join(", ") : st.locs.length + " địa điểm"; $("#locMs").classList.toggle("set", st.locs.length > 0 && !all); };
   const openLoc = on => { $("#locPop").hidden = !on; $("#locBtn").setAttribute("aria-expanded", on); if(on){ $("#locQ").value = ""; drawLocList(); setTimeout(() => $("#locQ").focus(), 0); } };
   $("#locBtn").addEventListener("click", e => { e.stopPropagation(); const was = $("#locPop").hidden; closeAllMs(); openLoc(was); });
   $("#locPop").addEventListener("click", e => e.stopPropagation());
@@ -648,7 +651,7 @@
         <div class="${st.view === "list" ? "rows" : "job-grid"}"${open ? "" : " hidden"}>${a.map(j => hl(st.view === "list" ? jobRow(j).replace("<article class=\"jrow", `<article data-jid="${j.id}" class="jrow`) : jxCard(j))).join("")}</div></section>`; }).join("");
     $("#empty").hidden = res.length > 0; list.hidden = !res.length;
     const lbl = id => { const o = $(id).selectedOptions[0]; return o && o.value ? o.textContent : ""; };
-    const active = [st.q && "“" + st.q + "”", st.locs.join(", "), (st.unit || []).join(", "), st.sal.join(", "), st.exp.join(", "), st.en.length && "Tiếng Anh: " + st.en.join(", ")].filter(Boolean);
+    const active = [st.q && "“" + st.q + "”", sumSel(st.locs, LOCOPTS.map(o => o.k), "địa điểm"), sumSel(st.unit || [], TAGS.unit.tags.map(t => t.k), "bộ phận, dự án"), st.sal.join(", "), st.exp.join(", "), st.en.length && "Tiếng Anh: " + st.en.join(", ")].filter(Boolean);
     $("#resultText").innerHTML = `<b class="num">${res.length}</b> vị trí${active.length ? " · " + active.join(" · ") : " đang mở"}`;
     $("#pager").innerHTML = "";
   }
